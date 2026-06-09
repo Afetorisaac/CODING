@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LAW-VIC MISSION CONTROL</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#3b0764">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-accent: #1e1b4b;
+            --bg-pos: 50% 50%;
+            --gold-primary: #fbbf24;
+            --gold-secondary: #d97706;
+        }
+        body { font-family: 'Inter', sans-serif; transition: background 0.8s ease; }
+        .glass { 
+            background: rgba(15, 23, 42, 0.6); 
+            backdrop-filter: blur(25px) saturate(180%); 
+            border: 1px solid rgba(251, 191, 36, 0.3); 
+            box-shadow: 0 10px 40px 0 rgba(0, 0, 0, 0.7);
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .glass-card:hover {
+            background: rgba(251, 191, 36, 0.05); 
+            transform: translateY(-4px);
+            border: 1px solid var(--gold-primary); 
+            box-shadow: 0 12px 24px -8px rgba(251, 191, 36, 0.2);
+        }
+        .bg-deep {
+            background: radial-gradient(circle at var(--bg-pos), var(--bg-accent) 0%, #020617 100%);
+            background-attachment: fixed;
+        }
+        .focus-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.95);
+            backdrop-filter: blur(60px);
+            z-index: 1000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            animation: fadeIn 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .timer-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(251, 191, 36, 0.2);
+            border-radius: 4rem;
+            padding: 4rem;
+            text-align: center;
+            max-width: 500px;
+            width: 100%;
+            position: relative;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+    </style>
+</head>
+<body class="bg-deep text-white min-h-screen overflow-x-hidden selection:bg-amber-500/30">
+
+    <!-- Pomodoro Overlay -->
+    <div id="pomodoroOverlay" class="focus-overlay">
+        <div class="timer-card">
+            <div class="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-purple-600 via-amber-400 to-purple-600 rounded-full opacity-50"></div>
+            <h3 id="timerLabel" class="text-[10px] font-black uppercase tracking-[0.6em] text-amber-500 mb-8">Concentration Protocol</h3>
+            <div id="timerDisplay" class="text-[10rem] font-black tracking-tighter mb-10 tabular-nums text-white leading-none drop-shadow-2xl">25:00</div>
+            
+            <!-- Session Progress Bar -->
+            <div class="w-full h-1 bg-white/5 rounded-full mb-12 overflow-hidden">
+                <div id="sessionProgress" class="h-full bg-gold-gradient transition-all duration-1000" style="width: 100%"></div>
+            </div>
+
+            <p id="focusTaskName" class="text-amber-100/30 font-bold mb-14 tracking-[0.2em] uppercase text-[10px]"></p>
+            <div class="flex gap-4 justify-center">
+                <button id="timerToggle" class="flex-1 py-6 bg-gold-gradient text-[#020617] rounded-3xl font-black uppercase tracking-widest text-[10px] shadow-lg shadow-amber-900/20 hover:brightness-110 active:scale-95 transition-all">Start</button>
+                <button id="timerReset" class="px-10 py-6 glass rounded-3xl font-black uppercase tracking-widest text-[10px] hover:bg-white/5 transition-all border-amber-500/20 text-amber-400 active:scale-95">Reset</button>
+                <button id="timerClose" class="p-6 glass rounded-3xl text-white/30 hover:text-white transition-all border-amber-500/20 active:scale-95">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Left Sliding Menu -->
+    <div id="sidebar" class="fixed inset-y-0 left-0 w-72 glass z-50 transform -translate-x-full menu-transition p-8 border-r border-amber-500/20">
+        <div class="flex justify-between items-center mb-12">
+            <h2 class="text-3xl font-extrabold tracking-tight text-gold">LAW-VIC</h2>
+            <button id="closeBtn" class="text-white/50 hover:text-amber-400">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+        <div class="mb-12">
+            <a href="weekly_overview.html" class="flex items-center justify-between w-full px-6 py-5 bg-gold-gradient rounded-2xl text-[#020617] font-black uppercase tracking-widest text-[10px] hover:scale-105 transition-transform shadow-xl shadow-amber-900/20">
+                Weekly Overview
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="3" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>
+            </a>
+        </div>
+        <ul id="dayNav" class="space-y-4"></ul>
+    </div>
+
+    <!-- Main Content -->
+    <div class="max-w-6xl mx-auto p-6 md:p-12">
+        <header class="flex items-center gap-8 mb-12">
+            <div class="flex items-center gap-4">
+                <div id="audioControls" class="hidden md:flex items-center glass px-4 py-2 rounded-2xl gap-4">
+                    <button onclick="toggleAmbient('rain')" class="text-xs font-bold text-white/40 hover:text-amber-400 transition" title="Rain">🌧️</button>
+                    <button onclick="toggleAmbient('focus')" class="text-xs font-bold text-white/40 hover:text-amber-400 transition" title="Deep Focus">🎵</button>
+                    <button onclick="toggleAmbient('nature')" class="text-xs font-bold text-white/40 hover:text-amber-400 transition" title="Nature">🍃</button>
+                    <div class="w-[1px] h-4 bg-white/10"></div>
+                    <button id="audioToggle" class="text-xs font-black uppercase tracking-widest text-amber-400/40 hover:text-amber-400 transition">Off</button>
+                </div>
+                <button id="menuBtn" class="p-3 glass rounded-xl hover:bg-purple-600/20 transition group border-amber-500/20">
+                    <svg class="w-8 h-8 group-hover:text-amber-400 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                </button>
+            </div>
+            <div>
+                <h1 class="text-5xl font-black bg-clip-text text-transparent bg-gradient-to-r from-purple-400 via-amber-400 to-white uppercase tracking-tighter">LAW-VIC MISSION CONTROL</h1>
+                <p class="text-amber-200/60 font-medium tracking-wide">Purple & Gold Optimization System</p>
+            </div>
+        </header>
+
+        <div id="dashboard" class="glass rounded-[2.5rem] p-8 md:p-12 min-h-[700px]">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+                <div>
+                    <h2 id="currentDay" class="text-6xl font-bold tracking-tighter text-white">Select Day</h2>
+                    <div class="flex items-center gap-3 mt-4">
+                        <div id="dayStatus" class="px-4 py-1 glass rounded-full text-[10px] font-black uppercase tracking-widest text-amber-400 border-amber-500/30">System Active</div>
+                        <div id="liveClock" class="px-4 py-1 glass rounded-full text-[10px] font-black uppercase tracking-widest text-purple-300 border-purple-500/30">--:--:--</div>
+                    </div>
+                </div>
+                <div class="w-full md:w-64">
+                    <div class="flex justify-between text-[10px] font-black uppercase tracking-widest text-white/40 mb-2">
+                        <span>Daily Completion</span>
+                        <span id="progressPercent">0%</span>
+                    </div>
+                    <div class="h-1.5 w-full bg-white/5 rounded-full overflow-hidden border border-white/5">
+                        <div id="progressBar" class="h-full bg-gradient-to-r from-purple-500 to-amber-500 transition-all duration-1000" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="scheduleGrid" class="grid grid-cols-1 gap-4"></div>
+
+            <div id="quoteContainer" class="mt-16 p-8 glass-card rounded-3xl relative overflow-hidden group">
+                <div class="absolute top-0 left-0 w-1.5 h-full bg-gradient-to-b from-purple-500 to-amber-500"></div>
+                <p id="quoteText" class="text-xl md:text-2xl font-light italic leading-relaxed text-purple-100"></p>
+                <div class="flex items-center gap-4 mt-6">
+                    <span class="w-12 h-[1px] bg-amber-500/40"></span>
+                    <p id="quoteCategory" class="text-xs font-black uppercase tracking-[0.4em] text-amber-400"></p>
+                </div>
+            </div>
+
+            <div id="scriptureContainer" class="mt-8 p-8 glass rounded-3xl border-purple-500/20 relative group">
+                <button onclick="fetchScripture()" class="absolute top-6 right-8 p-2 glass rounded-lg opacity-0 group-hover:opacity-100 transition-opacity text-amber-400 hover:bg-amber-400 hover:text-[#020617]">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                </button>
+                <h4 class="text-[10px] font-black uppercase tracking-[0.5em] text-purple-400 mb-6 flex items-center gap-3">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                    Spiritual Anchor
+                </h4>
+                <p id="scriptureText" class="text-lg font-medium text-white/80 leading-relaxed italic mb-4">Loading divine wisdom...</p>
+                <p id="scriptureRef" class="text-sm font-bold text-amber-400 uppercase tracking-widest"></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const quotes = {
+            Hacking: [
+                "Security is a state of mind.", "The quieter you become, the more you are able to hear.", 
+                "Knowledge is the only thing that grows when shared.", "Everything is vulnerable if you look hard enough.",
+                "Complexity is the enemy of security.", "Code is law.", "Innovation distinguishes between a leader and a follower.",
+                "To master the system, you must first understand the system.", "Information wants to be free.", 
+                "Hack the planet.", "Technology is a useful servant but a dangerous master.", "The best way to predict the future is to invent it.",
+                "Stay hungry, stay foolish.", "First, solve the problem. Then, write the code.", "Think outside the box.",
+                "A good hacker is like a ghost - they leave no trace.", "Cyberspace: A consensual hallucination experienced daily by billions.",
+                "The computer was born to solve problems that did not exist before.", "The most dangerous phrase in the language is, 'We've always done it this way.'",
+                "Technology is just a tool. In terms of getting the kids working together and motivating them, the teacher is the most important.",
+                ...Array(30).fill(0).map((_, i) => `Cyber Integrity Protocol #${i + 21}: Encryption is the bedrock of digital sovereignty.`)
+            ],
+            Finance: [
+                "Compound interest is the eighth wonder of the world.", "Price is what you pay. Value is what you get.",
+                "Risk comes from not knowing what you're doing.", "The stock market is a device for transferring money from the impatient to the patient.",
+                "An investment in knowledge pays the best interest.", "Financial freedom is available to those who learn about it and work for it.",
+                "Do not save what is left after spending, but spend what is left after saving.", "Beware of little expenses; a small leak will sink a great ship.",
+                "Opportunities come infrequently. When it rains gold, put out the bucket, not the thimble.", "Rich people invest in time, poor people invest in money.",
+                "Diversification is protection against ignorance.", "The best time to plant a tree was 20 years ago. The second best time is now.",
+                "Money is a terrible master but an excellent servant.", "Income is the most important factor in wealth building.",
+                "The goal is not to be rich. The goal is to be free.", "Wealth consists not in having great possessions, but in having few wants.",
+                "It is not the man who has too little, but the man who craves more, that is poor.", "Financial peace isn't the acquisition of stuff. It's learning to live on less than you make.",
+                "Rule No. 1: Never lose money. Rule No. 2: Never forget rule No. 1.", "In the world of finance, the most dangerous word is 'Hope'.",
+                ...Array(30).fill(0).map((_, i) => `Capital Optimization Index #${i + 21}: Diversification mitigates systematic market risk.`)
+            ],
+            Design: [
+                "Design is not just what it looks like and feels like. Design is how it works.", "Simplicity is the ultimate sophistication.",
+                "Good design is obvious. Great design is transparent.", "Less is more.", "Design is intelligence made visible.",
+                "Content precedes design. Design in the absence of content is not design, it's decoration.",
+                "Digital design is like painting, except the paint never dries.", "The details are not the details. They make the design.",
+                "Every great design begins with an even better story.", "Design creates culture. Culture shapes values. Values determine the future.",
+                "Whitespace is like air: it is necessary for design to breathe.", "Accessibility is not a feature, it's a fundamental right.",
+                "User interface is the engine room of experience.", "Make it simple, but significant.",
+                "Design is a way of life, a point of view. It involves the whole complex of visual, graphic, and sensory elements.",
+                "Graphic design is the paradise of individuality, eccentricity, heresy, abnormality, and hobbies.",
+                "The alternative to good design is always bad design. There is no such thing as no design.",
+                "Bad design is smoke, good design is a mirror.", "Design is the silent ambassador of your brand.",
+                "Creativity is allowing yourself to make mistakes. Design is knowing which ones to keep.",
+                ...Array(30).fill(0).map((_, i) => `Visual Hierarchy Axiom #${i + 21}: Contrast directs the user attention to key action points.`)
+            ]
+        };
+
+        const scheduleData = [
+            {
+                day: "Monday",
+                items: [
+                    { time: "05:00 AM", task: "Prayers", type: "spiritual" },
+                    { time: "08:30 AM", task: "Lecture: CSSD 314", type: "lecture" },
+                    { time: "01:00 PM", task: "Lecture: BUPE 362", type: "lecture" },
+                    { time: "02:30 PM", task: "Revision & Synthesis (CSSD 314 + BUPE 362)", type: "review" },
+                    { time: "05:00 PM", task: "Prayers", type: "spiritual" },
+                    { time: "07:30 PM", task: "Bible Studies", type: "spiritual" }
+                ]
+            },
+            {
+                day: "Tuesday",
+                items: [
+                    { time: "05:00 AM", task: "Prayers", type: "spiritual" },
+                    { time: "08:30 AM", task: "Lecture: AI (Artificial Intelligence)", type: "lecture" },
+                    { time: "10:00 AM", task: "Lecture: CSSD 314", type: "lecture" },
+                    { time: "01:00 PM", task: "Lecture: CSSD 312", type: "lecture" },
+                    { time: "02:30 PM", task: "Revision & Synthesis (AI + CSSD 314 + 312)", type: "review" },
+                    { time: "05:00 PM", task: "Prayers", type: "spiritual" },
+                    { time: "07:30 PM", task: "Bible Studies", type: "spiritual" }
+                ]
+            },
+            {
+                day: "Wednesday",
+                items: [
+                    { time: "05:00 AM", task: "Prayers", type: "spiritual" },
+                    { time: "08:30 AM", task: "Lecture: BUPE 362", type: "lecture" },
+                    { time: "10:00 AM", task: "Cluster Alpha: Finance & Design Focus", type: "skill" },
+                    { time: "11:30 AM", task: "Lecture: BUPE 362 (Advanced)", type: "lecture" },
+                    { time: "01:00 PM", task: "Lecture: BUEA 364", type: "lecture" },
+                    { time: "02:30 PM", task: "Revision & Synthesis (BUPE + BUEA)", type: "review" },
+                    { time: "05:00 PM", task: "Prayers", type: "spiritual" },
+                    { time: "07:30 PM", task: "Bible Studies", type: "spiritual" }
+                ]
+            },
+            {
+                day: "Thursday",
+                items: [
+                    { time: "05:00 AM", task: "Prayers", type: "spiritual" },
+                    { time: "08:30 AM", task: "Lecture: CSSD 312", type: "lecture" },
+                    { time: "10:00 AM", task: "Lecture: CSSD 312 (Session 2)", type: "lecture" },
+                    { time: "01:00 PM", task: "Lecture: CSSD 142", type: "lecture" },
+                    { time: "02:30 PM", task: "Lecture: CSSD 142 (Lab)", type: "lecture" },
+                    { time: "03:30 PM", task: "Revision & Synthesis (312 + 142)", type: "review" },
+                    { time: "05:00 PM", task: "Prayers", type: "spiritual" },
+                    { time: "07:30 PM", task: "Bible Studies", type: "spiritual" }
+                ]
+            },
+            {
+                day: "Friday",
+                items: [
+                    { time: "05:00 AM", task: "Prayers", type: "spiritual" },
+                    { time: "08:30 AM", task: "Lecture: CSBC 352 (Intensive)", type: "lecture" },
+                    { time: "02:30 PM", task: "Cluster Beta: Hacking & Finance Focus", type: "skill" },
+                    { time: "04:00 PM", task: "Revision & Synthesis (CSBC 352)", type: "review" },
+                    { time: "05:00 PM", task: "Prayers", type: "spiritual" },
+                    { time: "07:30 PM", task: "Bible Studies", type: "spiritual" }
+                ]
+            },
+            {
+                day: "Saturday",
+                items: [
+                    { time: "05:00 AM", task: "Prayers & Spiritual Grounding", type: "spiritual" },
+                    { time: "07:00 AM", task: "Sermon Immersion & Spiritual Anchor", type: "spiritual" },
+                    { time: "09:00 AM", task: "Academic Review Blend (Weekly Summary)", type: "review" },
+                    { time: "11:00 AM", task: "CSGS 392 + BUPE 362 (Core Review)", type: "lecture" },
+                    { time: "01:00 PM", task: "AI + BUEA 364 (Advanced Synthesis)", type: "lecture" },
+                    { time: "03:00 PM", task: "Self-Directed Course Exploration", type: "skill" },
+                    { time: "05:00 PM", task: "Prayers", type: "spiritual" },
+                    { time: "08:00 PM", task: "Word of God: Deep Study", type: "spiritual" }
+                ]
+            },
+            {
+                day: "Sunday",
+                items: [
+                    { time: "05:00 AM", task: "Prayers", type: "spiritual" },
+                    { time: "09:00 AM", task: "Gospel Immersion (Media/Study)", type: "spiritual" },
+                    { time: "11:00 AM", task: "Word of God: Spiritual Anchor Block", type: "spiritual" },
+                    { time: "01:00 PM", task: "Forward-looking Domains Exploration", type: "skill" },
+                    { time: "03:00 PM", task: "Academic Revision & Preparation Blend", type: "review" },
+                    { time: "05:00 PM", task: "Prayers", type: "spiritual" },
+                    { time: "07:00 PM", task: "Weekly Strategy & Planning", type: "skill" }
+                ]
+            }
+        ];
+
+        const menuBtn = document.getElementById('menuBtn');
+        const closeBtn = document.getElementById('closeBtn');
+        const sidebar = document.getElementById('sidebar');
+        const dayNav = document.getElementById('dayNav');
+        const currentDayLabel = document.getElementById('currentDay');
+        const scheduleGrid = document.getElementById('scheduleGrid');
+        const quoteText = document.getElementById('quoteText');
+        const quoteCategory = document.getElementById('quoteCategory');
+        const liveClock = document.getElementById('liveClock');
+        const progressBar = document.getElementById('progressBar');
+        const progressPercent = document.getElementById('progressPercent');
+
+        const typeColors = {
+            spiritual: 'from-amber-400 via-amber-500 to-yellow-600',
+            lecture: 'from-purple-600 to-indigo-700',
+            review: 'from-white via-purple-200 to-purple-400',
+            skill: 'from-amber-300 to-amber-500'
+        };
+
+        const toggleMenu = () => sidebar.classList.toggle('-translate-x-full');
+        menuBtn.onclick = toggleMenu;
+        closeBtn.onclick = toggleMenu;
+
+        const timeToMinutes = (timeStr) => {
+            const [time, modifier] = timeStr.split(' ');
+            let [hours, minutes] = time.split(':');
+            if (hours === '12') hours = '00';
+            if (modifier === 'PM' && hours !== '12') hours = parseInt(hours, 10) + 12;
+            if (modifier === 'AM' && hours === '12') hours = 0;
+            return parseInt(hours, 10) * 60 + parseInt(minutes, 10);
+        };
+
+        const updateLiveState = () => {
+            const now = new Date();
+            liveClock.innerText = now.toLocaleTimeString([], { hour12: true, hour: '2-digit', minute: '2-digit', second: '2-digit' }).toUpperCase();
+            
+            const currentDayName = now.toLocaleDateString('en-US', { weekday: 'long' });
+            const selectedDayName = currentDayLabel.innerText;
+            
+            if (currentDayName !== selectedDayName) return;
+
+            const currentMinutes = now.getHours() * 60 + now.getMinutes();
+            const dayData = scheduleData.find(d => d.day === selectedDayName);
+            if (!dayData) return;
+
+            for (let i = 0; i < dayData.items.length; i++) {
+                const start = timeToMinutes(dayData.items[i].time);
+                const nextTask = dayData.items[i+1];
+                const end = nextTask ? timeToMinutes(nextTask.time) : 1440;
+
+                const card = document.getElementById(`task-${i}`);
+                if (!card) continue;
+
+                if (currentMinutes >= start && currentMinutes < end) {
+                    card.classList.add('border-amber-500/50', 'bg-purple-600/10', 'scale-[1.02]');
+                    card.querySelector('.status-dot').classList.remove('hidden');
+                    card.querySelector('.status-dot').classList.add('animate-pulse');
+                } else {
+                    card.classList.remove('border-amber-500/50', 'bg-purple-600/10', 'scale-[1.02]');
+                    card.querySelector('.status-dot').classList.add('hidden');
+                }
+            }
+        };
+
+        const toggleTask = (day, idx) => {
+            const key = `task-${day}-${idx}`;
+            if (localStorage.getItem(key)) localStorage.removeItem(key);
+            else localStorage.setItem(key, 'true');
+            renderSchedule(day);
+        };
+
+        const updateProgress = (day) => {
+            const dayData = scheduleData.find(d => d.day === day);
+            const total = dayData.items.length;
+            let completed = 0;
+            dayData.items.forEach((_, idx) => {
+                if (localStorage.getItem(`task-${day}-${idx}`)) completed++;
+            });
+            const percent = Math.round((completed / total) * 100);
+            progressBar.style.width = `${percent}%`;
+            progressPercent.innerText = `${percent}%`;
+        };
+
+        const dayThemes = {
+            Monday: { accent: '#2e1065', pos: '0% 0%', gold: '#fbbf24' },
+            Tuesday: { accent: '#312e81', pos: '100% 0%', gold: '#f59e0b' },
+            Wednesday: { accent: '#4c1d95', pos: '100% 100%', gold: '#fbbf24' },
+            Thursday: { accent: '#581c87', pos: '0% 100%', gold: '#d97706' },
+            Friday: { accent: '#6b21a8', pos: '50% 50%', gold: '#fbbf24' },
+            Saturday: { accent: '#701a75', pos: '0% 0%', gold: '#fcd34d' },
+            Sunday: { accent: '#4a044e', pos: '100% 0%', gold: '#fbbf24' }
+        };
+
+        const renderSchedule = (dayName) => {
+            const dayData = scheduleData.find(d => d.day === dayName);
+            currentDayLabel.innerText = dayName;
+
+            // Update Dynamic Theme
+            const theme = dayThemes[dayName];
+            document.documentElement.style.setProperty('--bg-accent', theme.accent);
+            document.documentElement.style.setProperty('--bg-pos', theme.pos);
+            document.documentElement.style.setProperty('--gold-primary', theme.gold);
+            
+            scheduleGrid.innerHTML = dayData.items.map((item, idx) => {
+                const isCompleted = localStorage.getItem(`task-${dayName}-${idx}`);
+                return `
+                <div id="task-${idx}" class="task-card glass-card p-6 rounded-2xl flex items-center justify-between group cursor-pointer transition-all duration-500 border border-transparent ${isCompleted ? 'opacity-30' : ''}" onclick="toggleTask('${dayName}', ${idx})">
+                    <div class="flex items-center gap-6">
+                        <div class="relative">
+                            <div class="w-1.5 h-12 rounded-full bg-gradient-to-b ${typeColors[item.type] || 'from-purple-500 to-amber-500'}"></div>
+                            <div class="status-dot hidden absolute -top-1 -left-1 w-3 h-3 bg-amber-400 rounded-full border-2 border-[#020617]"></div>
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-black text-amber-400/60 uppercase tracking-widest mb-1">${item.time}</p>
+                            <h3 class="text-xl font-bold tracking-tight text-white/90 ${isCompleted ? 'line-through opacity-50' : ''}">${item.task}</h3>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        ${!isCompleted ? `
+                        <button onclick="event.stopPropagation(); startFocusMode('${item.task}')" class="p-3 glass rounded-xl text-amber-400 hover:bg-amber-400 hover:text-[#020617] transition-all opacity-0 group-hover:opacity-100">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        </button>` : ''}
+                        <div class="w-6 h-6 rounded-lg border-2 border-amber-500/30 flex items-center justify-center transition-all ${isCompleted ? 'bg-amber-500 border-amber-500 scale-90' : 'group-hover:border-amber-500'}">
+                            ${isCompleted ? '<svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="4" d="M5 13l4 4L19 7"></path></svg>' : ''}
+                        </div>
+                    </div>
+                </div>
+            `}).join('');
+
+            const cats = ['Hacking', 'Finance', 'Design'];
+            const randomCat = cats[Math.floor(Math.random() * cats.length)];
+            const randomQuote = quotes[randomCat][Math.floor(Math.random() * quotes[randomCat].length)];
+            
+            quoteText.innerText = `"${randomQuote}"`;
+            quoteCategory.innerText = randomCat;
+            updateProgress(dayName);
+            updateLiveState();
+        };
+
+        scheduleData.forEach(d => {
+            const li = document.createElement('li');
+            li.innerHTML = `
+                <button class="w-full text-left px-6 py-4 rounded-xl hover:bg-purple-500/20 transition font-bold tracking-tight text-lg flex justify-between items-center group text-white/80 hover:text-amber-400">
+                    ${d.day}
+                    <svg class="w-5 h-5 opacity-0 group-hover:opacity-100 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="3" d="M9 5l7 7-7 7"></path></svg>
+                </button>
+            `;
+            li.onclick = () => {
+                renderSchedule(d.day);
+                toggleMenu();
+            };
+            dayNav.appendChild(li);
+        });
+
+        const ambientAudio = {
+            rain: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-10.mp3', // Placeholder: using public MP3s
+            focus: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3',
+            nature: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3'
+        };
+        let currentAudio = new Audio();
+        currentAudio.loop = true;
+
+        window.toggleAmbient = (type) => {
+            const btn = document.getElementById('audioToggle');
+            if (currentAudio.src === ambientAudio[type] && !currentAudio.paused) {
+                currentAudio.pause();
+                btn.innerText = "Off";
+                btn.classList.add('text-amber-400/40');
+            } else {
+                currentAudio.src = ambientAudio[type];
+                currentAudio.play();
+                btn.innerText = "On";
+                btn.classList.remove('text-amber-400/40');
+                btn.classList.add('text-amber-400');
+            }
+        };
+
+        const spiritualReferences = [
+            'John+3:16', 'Philippians+4:13', 'Psalm+23:1', 'Jeremiah+29:11', 
+            'Romans+8:28', 'Proverbs+3:5-6', 'Isaiah+41:10', 'Matthew+6:33',
+            'Psalm+46:1', 'Galatians+5:22-23', 'Joshua+1:9', '1+Corinthians+13:4-7',
+            'Psalm+119:105', 'Ephesians+2:8-9', 'Hebrews+11:1', 'James+1:5',
+            'Romans+12:2', 'Isaiah+40:31', 'Matthew+11:28', '2+Timothy+1:7'
+        ];
+
+        const fetchScripture = async () => {
+            const text = document.getElementById('scriptureText');
+            const ref = document.getElementById('scriptureRef');
+            const randomRef = spiritualReferences[Math.floor(Math.random() * spiritualReferences.length)];
+            
+            text.classList.add('opacity-30');
+            try {
+                const res = await fetch(`https://bible-api.com/${randomRef}`);
+                const data = await res.json();
+                text.innerText = data.text.trim();
+                ref.innerText = data.reference;
+            } catch (e) {
+                text.innerText = "Trust in the LORD with all thine heart; and lean not unto thine own understanding.";
+                ref.innerText = "Proverbs 3:5";
+            }
+            text.classList.remove('opacity-30');
+        };
+
+        setInterval(updateLiveState, 1000);
+        renderSchedule("Monday");
+        fetchScripture();
+
+        // Pomodoro State
+        let timerInterval;
+        let timeLeft = 25 * 60;
+        let isRunning = false;
+        let isBreak = false;
+
+        const pomodoroOverlay = document.getElementById('pomodoroOverlay');
+        const timerDisplay = document.getElementById('timerDisplay');
+        const timerLabel = document.getElementById('timerLabel');
+        const timerToggle = document.getElementById('timerToggle');
+        const timerReset = document.getElementById('timerReset');
+        const timerClose = document.getElementById('timerClose');
+        const focusTaskName = document.getElementById('focusTaskName');
+
+        window.startFocusMode = (taskName) => {
+            focusTaskName.innerText = taskName;
+            pomodoroOverlay.style.display = 'flex';
+            resetTimer();
+        };
+
+        const sessionProgress = document.getElementById('sessionProgress');
+
+        const updateTimerDisplay = () => {
+            const mins = Math.floor(timeLeft / 60);
+            const secs = timeLeft % 60;
+            timerDisplay.innerText = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+            
+            // Update Session Progress Bar
+            const total = isBreak ? 5 * 60 : 25 * 60;
+            const percent = (timeLeft / total) * 100;
+            sessionProgress.style.width = `${percent}%`;
+        };
+
+        const resetTimer = () => {
+            clearInterval(timerInterval);
+            isRunning = false;
+            isBreak = false;
+            timeLeft = 25 * 60;
+            timerLabel.innerText = "Deep Work Session";
+            timerToggle.innerText = "Start";
+            updateTimerDisplay();
+        };
+
+        timerToggle.onclick = () => {
+            if (isRunning) {
+                clearInterval(timerInterval);
+                timerToggle.innerText = "Resume";
+            } else {
+                timerInterval = setInterval(() => {
+                    timeLeft--;
+                    updateTimerDisplay();
+                    if (timeLeft <= 0) {
+                        clearInterval(timerInterval);
+                        if (!isBreak) {
+                            isBreak = true;
+                            timeLeft = 5 * 60;
+                            timerLabel.innerText = "Short Break";
+                            alert("Focus session complete! Time for a break.");
+                        } else {
+                            isBreak = false;
+                            timeLeft = 25 * 60;
+                            timerLabel.innerText = "Deep Work Session";
+                            alert("Break over! Back to focus.");
+                        }
+                        isRunning = false;
+                        timerToggle.innerText = "Start";
+                        updateTimerDisplay();
+                    }
+                }, 1000);
+                timerToggle.innerText = "Pause";
+            }
+            isRunning = !isRunning;
+        };
+
+        timerReset.onclick = resetTimer;
+        timerClose.onclick = () => {
+            clearInterval(timerInterval);
+            pomodoroOverlay.style.display = 'none';
+        };
+
+        // PWA Service Worker Registration
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js')
+                    .then(reg => console.log('SW Registered'))
+                    .catch(err => console.log('SW Registration Failed'));
+            });
+        }
+    </script>
+</body>
+</html>

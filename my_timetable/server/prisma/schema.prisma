@@ -1,0 +1,64 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id          String   @id @default(uuid())
+  username    String   @unique
+  password    String
+  hackingXP   Int      @default(0)
+  financeXP   Int      @default(0)
+  designXP    Int      @default(0)
+  spiritualXP Int      @default(0)
+  tasks       Task[]
+  wins        Win[]
+  habits      Habit[]
+  settings    Settings?
+  createdAt   DateTime @default(now())
+}
+
+model Habit {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  title     String
+  frequency String   @default("daily")
+  streak    Int      @default(0)
+  lastDone  DateTime?
+  priority  String   @default("Q2")
+}
+
+model Task {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  day       String
+  time      String
+  title     String
+  type      String
+  category  String
+  energy    String
+  completed Boolean  @default(false)
+  priority  String   @default("Q4")
+}
+
+model Win {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  text      String
+  date      DateTime @default(now())
+}
+
+model Settings {
+  id          String @id @default(uuid())
+  userId      String @unique
+  user        User   @relation(fields: [userId], references: [id])
+  focusTime   Int    @default(25)
+  breakTime   Int    @default(5)
+  ambientSound String @default("off")
+}

@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LAW-VIC STRATEGIC OVERVIEW</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --gold-primary: #fbbf24;
+            --gold-secondary: #d97706;
+            --purple-deep: #1e1b4b;
+            --purple-accent: #2e1065;
+        }
+        body { font-family: 'Inter', sans-serif; background: radial-gradient(circle at 50% 50%, var(--purple-accent) 0%, #020617 100%); background-attachment: fixed; }
+        .glass { 
+            background: rgba(15, 23, 42, 0.6); 
+            backdrop-filter: blur(25px) saturate(180%); 
+            border: 1px solid rgba(251, 191, 36, 0.2); 
+            box-shadow: 0 10px 40px 0 rgba(0, 0, 0, 0.7);
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.02);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .glass-card:hover {
+            background: rgba(251, 191, 36, 0.03);
+            border: 1px solid var(--gold-primary);
+            transform: translateY(-2px);
+        }
+        .text-gold { color: var(--gold-primary); }
+        .bg-gold-gradient { background: linear-gradient(135deg, var(--gold-primary) 0%, var(--gold-secondary) 100%); }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.01); }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: var(--gold-primary); border-radius: 10px; }
+    </style>
+</head>
+<body class="text-white min-h-screen p-4 md:p-12 selection:bg-amber-500/30 overflow-x-hidden">
+
+    <div class="max-w-[1600px] mx-auto">
+        <header class="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-8 mb-12 md:mb-20">
+            <div class="w-full xl:w-auto">
+                <div class="flex flex-wrap items-center gap-6 mb-6">
+                    <a href="optimized_dashboard.html" class="inline-flex items-center gap-3 text-amber-500/40 hover:text-amber-400 transition uppercase text-[10px] font-black tracking-[0.3em]">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="3" d="M15 19l-7-7 7-7"></path></svg>
+                        Return to Mission Control
+                    </a>
+                    <div class="hidden sm:block w-[1px] h-4 bg-white/10"></div>
+                    <button onclick="generateReport()" class="inline-flex items-center gap-3 text-gold hover:text-white transition uppercase text-[10px] font-black tracking-[0.3em] group">
+                        <svg class="w-5 h-5 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="3" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                        Export Strategic Report
+                    </button>
+                </div>
+                <h1 class="text-5xl md:text-7xl font-black bg-clip-text text-transparent bg-gradient-to-r from-amber-400 via-white to-amber-500 uppercase tracking-tighter leading-none mb-4">LAW-VIC STRATEGIC OVERVIEW</h1>
+                <p class="text-amber-200/30 font-bold tracking-[0.4em] uppercase text-[10px]">Strategic Performance & Cognitive Synthesis</p>
+            </div>
+            
+            <div class="glass p-6 md:p-10 rounded-[2.5rem] md:rounded-[3rem] border-amber-500/20 w-full xl:w-auto min-w-0 md:min-w-[400px] relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-1 bg-gold-gradient opacity-30"></div>
+                <div class="flex justify-between text-[10px] md:text-[11px] font-black uppercase tracking-[0.3em] text-amber-400 mb-4 md:mb-6">
+                    <span>Performance Matrix</span>
+                    <span id="weeklyProgressPercent" class="text-white">0%</span>
+                </div>
+                
+                <!-- Productivity Chart -->
+                <div class="h-32 md:h-48 mb-6 md:mb-8">
+                    <canvas id="productivityChart"></canvas>
+                </div>
+
+                <div class="h-2 w-full bg-white/5 rounded-full overflow-hidden border border-white/5 p-[2px]">
+                    <div id="weeklyProgressBar" class="h-full bg-gold-gradient rounded-full transition-all duration-1000 shadow-[0_0_15px_rgba(251,191,36,0.3)]" style="width: 0%"></div>
+                </div>
+                <p class="text-[8px] md:text-[9px] text-white/20 mt-4 md:mt-6 uppercase tracking-[0.2em] leading-relaxed max-w-[300px]">Aggregated data from 168 hours of optimized scheduling.</p>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-4 mb-16 md:mb-20" id="weeklyGrid">
+            <!-- Days injected here -->
+        </div>
+
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div class="lg:col-span-2 glass rounded-[2.5rem] md:rounded-[3.5rem] p-8 md:p-16 border-amber-500/10 relative overflow-hidden">
+                <div class="absolute -right-20 -top-20 w-64 h-64 bg-purple-600/10 blur-[100px] rounded-full"></div>
+                <h2 class="text-3xl md:text-4xl font-black text-white mb-6 md:mb-10 uppercase tracking-tighter flex items-center gap-4 md:gap-5">
+                    <span class="w-10 md:w-16 h-1.5 md:h-2 bg-gold-gradient rounded-full"></span>
+                    Accomplishment Journal
+                </h2>
+                <p class="text-amber-100/30 leading-relaxed mb-8 md:mb-10 text-xs md:text-sm font-medium tracking-wide">Synthesize your weekly victories. Document breakthroughs in Hacking, Finance, and Design to reinforce neural pathways.</p>
+                <div class="relative">
+                    <textarea id="accomplishmentInput" class="w-full h-48 md:h-56 bg-white/[0.02] border border-white/5 rounded-[2rem] md:rounded-[2.5rem] p-6 md:p-10 text-white focus:outline-none focus:border-amber-500/30 transition-all placeholder:text-white/5 text-base md:text-lg font-light leading-relaxed" placeholder="Archive your wins here..."></textarea>
+                    <button id="saveWins" class="static md:absolute mt-4 md:mt-0 bottom-6 right-6 w-full md:w-auto px-8 py-4 md:px-10 md:py-5 bg-gold-gradient text-[#020617] rounded-2xl font-black uppercase tracking-widest text-[9px] md:text-[10px] hover:scale-105 active:scale-95 transition-all shadow-2xl shadow-amber-900/40">Archive Protocol</button>
+                </div>
+            </div>
+
+            <div class="glass rounded-[2.5rem] md:rounded-[3.5rem] p-8 md:p-12 border-amber-500/10 flex flex-col h-[400px] lg:h-auto">
+                <h3 class="text-[10px] md:text-[11px] font-black uppercase tracking-[0.4em] text-amber-500/50 mb-8 md:mb-10 text-center">Breakthrough History</h3>
+                <div id="archivedWins" class="space-y-4 md:space-y-6 flex-grow overflow-y-auto pr-2 custom-scrollbar">
+                    <!-- Wins injected here -->
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        const scheduleData = [
+            { day: "Monday", items: [ { time: "05:00 AM", task: "Prayers" }, { time: "08:30 AM", task: "CSSD 314" }, { time: "01:00 PM", task: "BUPE 362" }, { time: "02:30 PM", task: "Revision" }, { time: "05:00 PM", task: "Prayers" }, { time: "07:30 PM", task: "Bible Studies" } ] },
+            { day: "Tuesday", items: [ { time: "05:00 AM", task: "Prayers" }, { time: "08:30 AM", task: "AI" }, { time: "10:00 AM", task: "CSSD 314" }, { time: "01:00 PM", task: "CSSD 312" }, { time: "02:30 PM", task: "Revision" }, { time: "05:00 PM", task: "Prayers" }, { time: "07:30 PM", task: "Bible Studies" } ] },
+            { day: "Wednesday", items: [ { time: "05:00 AM", task: "Prayers" }, { time: "08:30 AM", task: "BUPE 362" }, { time: "10:00 AM", task: "Cluster Alpha" }, { time: "11:30 AM", task: "BUPE 362" }, { time: "01:00 PM", task: "BUEA 364" }, { time: "02:30 PM", task: "Revision" }, { time: "05:00 PM", task: "Prayers" }, { time: "07:30 PM", task: "Bible Studies" } ] },
+            { day: "Thursday", items: [ { time: "05:00 AM", task: "Prayers" }, { time: "08:30 AM", task: "CSSD 312" }, { time: "10:00 AM", task: "CSSD 312" }, { time: "01:00 PM", task: "CSSD 142" }, { time: "02:30 PM", task: "CSSD 142" }, { time: "03:30 PM", task: "Revision" }, { time: "05:00 PM", task: "Prayers" }, { time: "07:30 PM", task: "Bible Studies" } ] },
+            { day: "Friday", items: [ { time: "05:00 AM", task: "Prayers" }, { time: "08:30 AM", task: "CSBC 352" }, { time: "02:30 PM", task: "Cluster Beta" }, { time: "04:00 PM", task: "Revision" }, { time: "05:00 PM", task: "Prayers" }, { time: "07:30 PM", task: "Bible Studies" } ] },
+            { day: "Saturday", items: [ { time: "05:00 AM", task: "Prayers" }, { time: "07:00 AM", task: "Sermons" }, { time: "09:00 AM", task: "Weekly Review" }, { time: "11:00 AM", task: "Core Review" }, { time: "01:00 PM", task: "Synthesis" }, { time: "03:00 PM", task: "Exploration" }, { time: "05:00 PM", task: "Prayers" }, { time: "08:00 PM", task: "Deep Study" } ] },
+            { day: "Sunday", items: [ { time: "05:00 AM", task: "Prayers" }, { time: "09:00 AM", task: "Gospel Media" }, { time: "11:00 AM", task: "Spiritual Anchor" }, { time: "01:00 PM", task: "Exploration" }, { time: "03:00 PM", task: "Revision" }, { time: "05:00 PM", task: "Prayers" }, { time: "07:00 PM", task: "Strategy" } ] }
+        ];
+
+        const weeklyGrid = document.getElementById('weeklyGrid');
+        const weeklyProgressBar = document.getElementById('weeklyProgressBar');
+        const weeklyProgressPercent = document.getElementById('weeklyProgressPercent');
+        const winsInput = document.getElementById('accomplishmentInput');
+        const winsBtn = document.getElementById('saveWins');
+        const winsArchive = document.getElementById('archivedWins');
+
+        const renderWeekly = () => {
+            let totalTasks = 0;
+            let completedTasks = 0;
+            const dayPercentages = [];
+
+            weeklyGrid.innerHTML = scheduleData.map(day => {
+                let dayTotal = 0;
+                let dayDone = 0;
+                
+                const dayTasks = day.items.map((item, idx) => {
+                    totalTasks++;
+                    dayTotal++;
+                    const isDone = localStorage.getItem(`task-${day.day}-${idx}`);
+                    if (isDone) {
+                        completedTasks++;
+                        dayDone++;
+                    }
+                    return `
+                        <div class="flex items-center gap-2 mb-2 ${isDone ? 'opacity-30' : ''}">
+                            <div class="w-1 h-3 rounded-full ${isDone ? 'bg-amber-500 shadow-[0_0_8px_rgba(251,191,36,0.5)]' : 'bg-white/10'}"></div>
+                            <span class="text-[9px] font-bold text-white/40 tabular-nums">${item.time}</span>
+                            <span class="text-[9px] font-medium truncate ${isDone ? 'line-through' : ''}">${item.task}</span>
+                        </div>
+                    `;
+                }).join('');
+
+                dayPercentages.push(Math.round((dayDone / dayTotal) * 100) || 0);
+
+                return `
+                    <div class="glass p-6 rounded-3xl border-amber-500/10 flex flex-col h-full hover:border-amber-500/30 transition-colors">
+                        <h3 class="text-amber-400 text-[10px] font-black uppercase tracking-widest mb-6 border-b border-amber-500/10 pb-4">${day.day}</h3>
+                        <div class="flex-grow">${dayTasks}</div>
+                    </div>
+                `;
+            }).join('');
+
+            const percent = Math.round((completedTasks / totalTasks) * 100) || 0;
+            weeklyProgressBar.style.width = `${percent}%`;
+            weeklyProgressPercent.innerText = `${percent}%`;
+
+            updateChart(dayPercentages);
+        };
+
+        const updateChart = (data) => {
+            const ctx = document.getElementById('productivityChart').getContext('2d');
+            if (window.myChart) window.myChart.destroy();
+
+            window.myChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['M', 'T', 'W', 'T', 'F', 'S', 'S'],
+                    datasets: [{
+                        label: 'Productivity %',
+                        data: data,
+                        borderColor: '#fbbf24',
+                        backgroundColor: 'rgba(251, 191, 36, 0.1)',
+                        borderWidth: 3,
+                        pointBackgroundColor: '#fbbf24',
+                        pointBorderColor: '#020617',
+                        pointRadius: 4,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { display: false, min: 0, max: 100 },
+                        x: { 
+                            grid: { display: false },
+                            ticks: { color: 'rgba(255,255,255,0.3)', font: { size: 9, weight: 'bold' } }
+                        }
+                    }
+                }
+            });
+        };
+
+        const generateReport = async () => {
+            const chartCanvas = document.getElementById('productivityChart');
+            const chartImage = chartCanvas.toDataURL('image/png');
+            const wins = JSON.parse(localStorage.getItem('weeklyWins') || '[]');
+            const progress = document.getElementById('weeklyProgressPercent').innerText;
+            const date = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+
+            const reportElement = document.createElement('div');
+            reportElement.style.padding = '40px';
+            reportElement.style.background = '#020617';
+            reportElement.style.color = 'white';
+            reportElement.style.fontFamily = 'Inter, sans-serif';
+
+            reportElement.innerHTML = `
+                <div style="border: 2px solid #fbbf24; border-radius: 40px; padding: 60px; margin-bottom: 40px; text-align: center;">
+                    <h1 style="color: #fbbf24; font-size: 48px; font-weight: 900; margin-bottom: 10px; text-transform: uppercase; letter-spacing: -2px;">LAW-VIC</h1>
+                    <h2 style="font-size: 24px; font-weight: 300; text-transform: uppercase; letter-spacing: 5px; color: rgba(255,255,255,0.6);">Strategic Performance Report</h2>
+                    <div style="width: 100px; height: 4px; background: linear-gradient(to right, #fbbf24, #d97706); margin: 30px auto; border-radius: 10px;"></div>
+                    <p style="font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; color: #fbbf24;">Generated on ${date}</p>
+                </div>
+
+                <div style="margin-bottom: 60px;">
+                    <h3 style="text-transform: uppercase; font-size: 12px; letter-spacing: 4px; color: #fbbf24; margin-bottom: 20px;">I. Performance Matrix</h3>
+                    <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.1); border-radius: 30px; padding: 40px; text-align: center;">
+                        <img src="${chartImage}" style="width: 100%; max-width: 600px; margin-bottom: 30px;">
+                        <div style="font-size: 32px; font-weight: 900; color: white;">Weekly Efficiency: ${progress}</div>
+                        <p style="font-size: 10px; color: rgba(255,255,255,0.4); margin-top: 10px; text-transform: uppercase; letter-spacing: 2px;">Aggregate completion across all cognitive domains</p>
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 60px;">
+                    <h3 style="text-transform: uppercase; font-size: 12px; letter-spacing: 4px; color: #fbbf24; margin-bottom: 20px;">II. Breakthrough Transcript</h3>
+                    <div style="display: grid; grid-template-columns: 1fr; gap: 20px;">
+                        ${wins.length > 0 ? wins.map(win => `
+                            <div style="background: rgba(255,255,255,0.03); border-left: 4px solid #fbbf24; border-radius: 15px; padding: 25px;">
+                                <p style="font-size: 16px; line-height: 1.6; color: rgba(255,255,255,0.9); margin-bottom: 10px;">"${win.text}"</p>
+                                <span style="font-size: 9px; font-weight: 900; color: #fbbf24; text-transform: uppercase; letter-spacing: 2px;">Verified: ${win.date}</span>
+                            </div>
+                        `).join('') : '<p style="color: rgba(255,255,255,0.2); font-style: italic;">No breakthroughs archived for this cycle.</p>'}
+                    </div>
+                </div>
+
+                <div style="text-align: center; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 40px;">
+                    <p style="font-size: 9px; text-transform: uppercase; letter-spacing: 3px; color: rgba(255,255,255,0.3);">LAW-VIC Cognitive Operating System | confidential strategic briefing</p>
+                </div>
+            `;
+
+            const opt = {
+                margin: 0,
+                filename: `LAW_VIC_Strategic_Report_${new Date().toISOString().split('T')[0]}.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, backgroundColor: '#020617', useCORS: true },
+                jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' }
+            };
+
+            html2pdf().from(reportElement).set(opt).save();
+        };
+
+        const saveWin = () => {
+            const winText = winsInput.value.trim();
+            if (!winText) return;
+            const wins = JSON.parse(localStorage.getItem('weeklyWins') || '[]');
+            wins.unshift({ text: winText, date: new Date().toLocaleDateString() });
+            localStorage.setItem('weeklyWins', JSON.stringify(wins));
+            winsInput.value = '';
+            renderWins();
+        };
+
+        const renderWins = () => {
+            const wins = JSON.parse(localStorage.getItem('weeklyWins') || '[]');
+            winsArchive.innerHTML = wins.map(win => `
+                <div class="glass p-6 rounded-2xl border-white/5 relative overflow-hidden group">
+                    <div class="absolute left-0 top-0 w-1 h-full bg-amber-500/30 group-hover:bg-amber-400 transition-colors"></div>
+                    <p class="text-xs text-white/80 leading-relaxed mb-2">${win.text}</p>
+                    <span class="text-[9px] font-black text-amber-400/40 uppercase tracking-widest">${win.date}</span>
+                </div>
+            `).join('');
+        };
+
+        winsBtn.onclick = saveWin;
+        renderWeekly();
+        renderWins();
+    </script>
+</body>
+</html>
